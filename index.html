@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة تخمين الأرقام - أونلاين</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap');
+        body { font-family: 'Cairo', sans-serif; }
+        
+        .number-box {
+            width: 60px;
+            height: 60px;
+            border: 3px solid #4f46e5;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            background: #f3f4f6;
+            color: #1f2937;
+            margin: 4px;
+            transition: all 0.3s ease;
+        }
+        
+        .number-box.correct {
+            background: #10b981;
+            color: white;
+            border-color: #059669;
+            transform: scale(1.1);
+        }
+        
+        .number-box.wrong {
+            background: #ef4444;
+            color: white;
+            border-color: #dc2626;
+        }
+        
+        .number-box.partial {
+            background: #f59e0b;
+            color: white;
+            border-color: #d97706;
+        }
+        
+        .pulse {
+            animation: pulse 0.5s;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .online-indicator {
+            width: 12px;
+            height: 12px;
+            background: #10b981;
+            border-radius: 50%;
+            display: inline-block;
+            margin-left: 8px;
+            animation: blink 2s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.3; }
+        }
+        
+        .copy-success {
+            background: #10b981 !important;
+            color: white !important;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900 min-h-screen text-white">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-5xl font-bold text-yellow-400 mb-4">🌐 لعبة تخمين الأرقام - أونلاين 🌐</h1>
+            <div class="flex justify-center items-center gap-2 text-lg">
+                <span class="online-indicator"></span>
+                <span>متصل</span>
+                <span class="mx-4">|</span>
+                <span>اللاعب: <span id="currentPlayerName" class="text-yellow-400 font-bold">زائر</span></span>
+            </div>
+        </div>
+
+        <!-- Name Input Screen -->
+        <div id="nameScreen" class="space-y-8">
+            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-8 text-center max-w-md mx-auto">
+                <h2 class="text-3xl font-bold mb-6">مرحباً بك!</h2>
+                <p class="text-lg mb-6 text-gray-300">ادخل اسمك للبدء</p>
+                <input type="text" id="playerNameInput" placeholder="اسمك هنا..." class="w-full px-4 py-3 rounded-lg bg-white/20 text-white placeholder-gray-300 border border-white/30 focus:outline-none focus:border-blue-400 mb-6 text-center text-xl font-bold" maxlength="15">
+                <button onclick="setPlayerName()" class="w-full px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold text-xl transition-colors">
+                    ابدأ اللعب
+                </button>
+            </div>
+        </div>
+
+        <!-- Home Screen -->
+        <div id="homeScreen" class="hidden space-y-8">
+            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-8 text-center">
+                <h2 class="text-3xl font-bold mb-6">اختر طريقة اللعب</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <button onclick="createRoom()" class="p-6 bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors">
+                        <div class="text-4xl mb-4">🎮</div>
+                        <h3 class="text-xl font-bold mb-2">إنشاء غرفة جديدة</h3>
+                        <p class="text-gray-300">ابدأ لعبة جديدة وادع أصدقاءك</p>
+                    </button>
+                    <button onclick="showJoinRoom()" class="p-6 bg-green-600 hover:bg-green-700 rounded-xl transition-colors">
+                        <div class="text-4xl mb-4">🔗</div>
+                        <h3 class="text-xl font-bold mb-2">انضم لغرفة</h3>
+                        <p class="text-gray-300">ادخل رقم الغرفة للانضمام</p>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Join Room Screen -->
+        <div id="joinRoomScreen" class="hidden">
+            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-8 text-center max-w-md mx-auto">
+                <h2 class="text-2xl font-bold mb-6">انضم لغرفة</h2>
+                <input type="text" id="roomCodeInput" placeholder="ادخل رقم الغرفة" class="w-full px-4 py-3 rounded-lg bg-white/20 text-white placeholder-gray-300 border border-white/30 focus:outline-none focus:border-green-400 mb-4 text-center text-xl font-bold">
+                <div class="space-y-4">
+                    <button onclick="joinRoom()" class="w-full px-6 py-3 bg-green-600 hover:bg-green-700 rounded-lg font-semibold transition-colors">
+                        انضم للغرفة
+                    </button>
+                    <button onclick="showAvailableRooms()" class="w-full px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold transition-colors">
+                        عرض الغرف المتاحة
+                    </button>
+                    <button onclick="backToHome()" class="w-full px-6 py-3 bg-gray-600 hover:bg-gray-700 rounded-lg font-semibold transition-colors">
+                        رجوع
+                    </button>
+                </div>
+                
+                <!-- Available Rooms List -->
+                <div id="availableRoomsList" class="hidden mt-6 bg-white/10 rounded-lg p-4">
+                    <h3 class="text-lg font-bold mb-4">الغرف المتاحة:</h3>
+                    <div id="roomsList" class="space-y-2">
+                        <!-- Rooms will be listed here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Waiting Room -->
+        <div id="waitingRoom" class="hidden">
+            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-8 text-center">
+                <h2 class="text-3xl font-bold mb-6">غرفة الانتظار</h2>
+                
+                <!-- Room Info -->
+                <div class="bg-white/10 rounded-lg p-6 mb-6">
+                    <h3 class="text-xl font-bold mb-4">معلومات الغرفة</h3>
+                    <div class="flex justify-center items-center gap-4 mb-4">
+                        <span>رقم الغرفة:</span>
+                        <div class="flex items-center gap-2">
+                            <span id="displayRoomId" class="text-2xl font-bold text-yellow-400 bg-black/30 px-4 py-2 rounded-lg">ABC123</span>
+                            <button onclick="copyRoomId()" id="copyBtn" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg text-sm transition-colors">
+                                📋 نسخ
+                            </button>
+                        </div>
+                    </div>
+                    <div class="text-lg">
+                        <span>رابط الدعوة:</span>
+                        <div class="mt-2">
+                            <input type="text" id="inviteLink" readonly class="w-full px-4 py-2 bg-black/30 rounded-lg text-center text-sm" value="https://game.example.com/join/ABC123">
+                            <button onclick="copyInviteLink()" id="copyLinkBtn" class="mt-2 px-4 py-2 bg-green-600 hover:bg-green-700 rounded-lg text-sm transition-colors">
+                                📋 نسخ الرابط
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Players List -->
+                <div class="bg-white/10 rounded-lg p-6 mb-6">
+                    <h3 class="text-xl font-bold mb-4">اللاعبون (<span id="playerCount">1</span>/2)</h3>
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between bg-blue-600/30 rounded-lg p-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center font-bold">1</div>
+                                <span class="font-semibold" id="player1Name">أنت</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="online-indicator"></span>
+                                <span class="text-sm">متصل</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between bg-red-600/30 rounded-lg p-3" id="player2Slot">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 bg-red-600 rounded-full flex items-center justify-center font-bold">2</div>
+                                <span class="font-semibold" id="player2Name">في انتظار لاعب...</span>
+                            </div>
+                            <div class="flex items-center gap-2" id="player2Status">
+                                <div class="w-3 h-3 bg-gray-500 rounded-full"></div>
+                                <span class="text-sm">غير متصل</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Start Game Button -->
+                <button onclick="startOnlineGame()" id="startGameBtn" class="px-8 py-4 bg-green-600 hover:bg-green-700 rounded-lg font-semibold text-xl transition-colors opacity-50 cursor-not-allowed" disabled>
+                    🎮 ابدأ اللعبة
+                </button>
+                
+                <div class="mt-4 text-gray-400" id="waitingMessage">
+                    <p>في انتظار انضمام اللاعب الثاني...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Setup Phase -->
+        <div id="setupPhase" class="hidden">
+            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-6 max-w-md mx-auto">
+                <h2 class="text-2xl font-bold text-center mb-6">اختر أرقامك السرية</h2>
+                
+                <!-- Player Info -->
+                <div class="text-center mb-6">
+                    <div class="inline-flex items-center gap-3 bg-blue-600/30 rounded-lg p-3">
+                        <div class="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center font-bold">👤</div>
+                        <span class="font-semibold" id="setupPlayerName">أنت</span>
+                    </div>
+                </div>
+
+                <div class="flex justify-center items-center gap-4 mb-6">
+                    <input type="number" id="secret1" min="0" max="9" class="w-16 h-16 text-center text-2xl font-bold rounded-lg bg-white/20 text-white border border-white/30 focus:outline-none focus:border-blue-400">
+                    <input type="number" id="secret2" min="0" max="9" class="w-16 h-16 text-center text-2xl font-bold rounded-lg bg-white/20 text-white border border-white/30 focus:outline-none focus:border-blue-400">
+                    <input type="number" id="secret3" min="0" max="9" class="w-16 h-16 text-center text-2xl font-bold rounded-lg bg-white/20 text-white border border-white/30 focus:outline-none focus:border-blue-400">
+                </div>
+                
+                <div class="text-center">
+                    <button onclick="setSecretNumbers()" class="px-8 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold transition-colors">
+                        تأكيد الأرقام
+                    </button>
+                </div>
+                
+                <div class="mt-6 p-4 bg-yellow-600/20 rounded-lg">
+                    <p class="text-sm text-center">⚠️ تأكد من أن اللاعب الآخر لا يرى شاشتك أثناء إدخال الأرقام</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Waiting for Opponent -->
+        <div id="waitingForOpponent" class="hidden">
+            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-8 text-center">
+                <div class="text-6xl mb-4">⏳</div>
+                <h2 class="text-2xl font-bold mb-4">في انتظار اللاعب الآخر</h2>
+                <p class="text-lg text-gray-300 mb-6">يقوم <span id="waitingPlayerName">اللاعب الآخر</span> بإدخال أرقامه السرية...</p>
+                <div class="flex justify-center">
+                    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-white"></div>
+                </div>
+                
+                <!-- Show ready status -->
+                <div class="mt-6 bg-white/10 rounded-lg p-4">
+                    <div class="flex justify-center items-center gap-8">
+                        <div class="flex items-center gap-2">
+                            <div class="w-4 h-4 bg-green-500 rounded-full"></div>
+                            <span id="myReadyStatus">أنت: جاهز</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="w-4 h-4 bg-yellow-500 rounded-full animate-pulse" id="opponentReadyIndicator"></div>
+                            <span id="opponentReadyStatus">اللاعب الآخر: يحضر...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Phase -->
+        <div id="gamePhase" class="hidden">
+            <!-- Game Status -->
+            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4 mb-6">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center font-bold text-sm">👤</div>
+                        <span id="gamePlayer1Name">أنت</span>
+                        <span class="online-indicator"></span>
+                    </div>
+                    <div class="text-center">
+                        <div id="turnStatus" class="px-4 py-2 bg-blue-600 rounded-lg font-bold">
+                            دورك
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="online-indicator"></span>
+                        <span id="gamePlayer2Name">اللاعب الآخر</span>
+                        <div class="w-8 h-8 bg-red-600 rounded-full flex items-center justify-center font-bold text-sm">👤</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Your Guesses -->
+            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-6 mb-6">
+                <h3 class="text-xl font-bold mb-4 text-center">تخميناتك</h3>
+                <div id="myGuesses" class="space-y-2 mb-6">
+                    <!-- Guesses will be added here -->
+                </div>
+                
+                <!-- Input Section -->
+                <div id="guessInput">
+                    <h4 class="text-lg font-semibold mb-3 text-center">خمن أرقام <span id="opponentNameInGame">اللاعب الآخر</span>:</h4>
+                    <div class="flex justify-center items-center gap-4 mb-4">
+                        <input type="number" id="guess1" min="0" max="9" class="w-16 h-16 text-center text-2xl font-bold rounded-lg bg-white/20 text-white border border-white/30 focus:outline-none focus:border-blue-400">
+                        <input type="number" id="guess2" min="0" max="9" class="w-16 h-16 text-center text-2xl font-bold rounded-lg bg-white/20 text-white border border-white/30 focus:outline-none focus:border-blue-400">
+                        <input type="number" id="guess3" min="0" max="9" class="w-16 h-16 text-center text-2xl font-bold rounded-lg bg-white/20 text-white border border-white/30 focus:outline-none focus:border-blue-400">
+                    </div>
+                    <div class="text-center">
+                        <button onclick="makeOnlineGuess()" class="px-8 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold transition-colors">
+                            إرسال التخمين
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Waiting for turn -->
+                <div id="waitingTurn" class="hidden text-center">
+                    <div class="text-4xl mb-4">⏳</div>
+                    <p class="text-lg">في انتظار دور <span id="waitingForPlayerName">اللاعب الآخر</span>...</p>
+                </div>
+            </div>
+
+            <!-- Opponent's Last Guess -->
+            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-6">
+                <h3 class="text-xl font-bold mb-4 text-center">آخر تخمين لـ <span id="opponentGuessName">اللاعب الآخر</span></h3>
+                <div id="opponentLastGuess" class="text-center text-gray-400">
+                    لم يقم بأي تخمين بعد
+                </div>
+            </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="bg-white/10 backdrop-blur-sm rounded-xl p-6 mt-6">
+            <h3 class="text-xl font-bold mb-4 text-center">مفتاح الألوان</h3>
+            <div class="flex justify-center gap-8 flex-wrap">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 bg-green-500 rounded"></div>
+                    <span>رقم صحيح في المكان الصحيح</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 bg-yellow-500 rounded"></div>
+                    <span>رقم صحيح في مكان خطأ</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 bg-red-500 rounded"></div>
+                    <span>رقم خطأ</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Over Modal -->
+        <div id="gameOverModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center z-50">
+            <div class="bg-white/20 backdrop-blur-md rounded-xl p-8 text-center max-w-md mx-4">
+                <div class="text-6xl mb-4" id="gameOverEmoji">🎉</div>
+                <h2 class="text-3xl font-bold mb-4" id="gameOverTitle">فزت!</h2>
+                <p class="text-xl mb-6" id="gameOverMessage">تم تخمين الأرقام بنجاح!</p>
+                <div class="space-y-4">
+                    <button onclick="playAgain()" class="w-full px-6 py-3 bg-green-600 hover:bg-green-700 rounded-lg font-semibold transition-colors">
+                        العب مرة أخرى
+                    </button>
+                    <button onclick="backToHome()" class="w-full px-6 py-3 bg-gray-600 hover:bg-gray-700 rounded-lg font-semibold transition-colors">
+                        العودة للرئيسية
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentScreen = 'name';
+        let playerName = '';
+        let roomId = '';
+        let isHost = false;
+        let mySecretNumbers = [];
+        let opponentSecretNumbers = [];
+        let myTurn = true;
+        let gameStarted = false;
+        let opponentName = '';
+        let gameData = {};
+        
+        // Store rooms and game data in localStorage with shared key
+        function saveRoomData(roomId, data) {
+            // Save with timestamp for cleanup
+            data.lastUpdate = Date.now();
+            localStorage.setItem(`shared_room_${roomId}`, JSON.stringify(data));
+            
+            // Also save to a global rooms list
+            let allRooms = JSON.parse(localStorage.getItem('all_rooms') || '{}');
+            allRooms[roomId] = data;
+            localStorage.setItem('all_rooms', JSON.stringify(allRooms));
+        }
+        
+        function getRoomData(roomId) {
+            // Try to get from shared storage first
+            let data = localStorage.getItem(`shared_room_${roomId}`);
+            if (data) {
+                return JSON.parse(data);
+            }
+            
+            // Try from global rooms list
+            let allRooms = JSON.parse(localStorage.getItem('all_rooms') || '{}');
+            return allRooms[roomId] || null;
+        }
+        
+        function saveGameData(roomId, data) {
+            data.lastUpdate = Date.now();
+            localStorage.setItem(`shared_game_${roomId}`, JSON.stringify(data));
+        }
+        
+        function getGameData(roomId) {
+            const data = localStorage.getItem(`shared_game_${roomId}`);
+            return data ? JSON.parse(data) : null;
+        }
+        
+        // Clean old rooms (older than 1 hour)
+        function cleanOldRooms() {
+            let allRooms = JSON.parse(localStorage.getItem('all_rooms') || '{}');
+            const oneHourAgo = Date.now() - (60 * 60 * 1000);
+            
+            for (let roomId in allRooms) {
+                if (allRooms[roomId].lastUpdate < oneHourAgo) {
+                    delete allRooms[roomId];
+                    localStorage.removeItem(`shared_room_${roomId}`);
+                    localStorage.removeItem(`shared_game_${roomId}`);
+                }
+            }
+            
+            localStorage.setItem('all_rooms', JSON.stringify(allRooms));
+        }
+
+        function setPlayerName() {
+            const name = document.getElementById('playerNameInput').value.trim();
+            if (name === '') {
+                alert('يرجى إدخال اسمك');
+                return;
+            }
+            if (name.length > 15) {
+                alert('الاسم يجب أن يكون أقل من 15 حرف');
+                return;
+            }
+            
+            playerName = name;
+            document.getElementById('currentPlayerName').textContent = playerName;
+            showScreen('homeScreen');
+        }
+
+        function generateRoomId() {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let result = '';
+            for (let i = 0; i < 6; i++) {
+                result += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return result;
+        }
+
+        function createRoom() {
+            // Clean old rooms first
+            cleanOldRooms();
+            
+            roomId = generateRoomId();
+            isHost = true;
+            document.getElementById('displayRoomId').textContent = roomId;
+            document.getElementById('inviteLink').value = `انسخ هذا الرقم وشاركه: ${roomId}`;
+            
+            // Save room data
+            const roomData = {
+                host: playerName,
+                hostId: Date.now(),
+                player2: null,
+                player2Id: null,
+                created: Date.now(),
+                gameStarted: false,
+                lastUpdate: Date.now()
+            };
+            saveRoomData(roomId, roomData);
+            
+            // Initialize game data
+            gameData = {
+                player1: { name: playerName, ready: false, secretNumbers: [], guesses: [] },
+                player2: { name: null, ready: false, secretNumbers: [], guesses: [] },
+                currentTurn: 1,
+                gameStarted: false,
+                lastUpdate: Date.now()
+            };
+            saveGameData(roomId, gameData);
+            
+            document.getElementById('player1Name').textContent = playerName;
+            showScreen('waitingRoom');
+            
+            // Show success message
+            setTimeout(() => {
+                alert(`تم إنشاء الغرفة بنجاح!\nرقم الغرفة: ${roomId}\nشارك هذا الرقم مع صديقك`);
+            }, 500);
+            
+            // Check for player 2 periodically
+            checkForPlayer2();
+        }
+
+        function checkForPlayer2() {
+            if (currentScreen !== 'waitingRoom') return;
+            
+            const roomData = getRoomData(roomId);
+            if (roomData && roomData.player2) {
+                opponentName = roomData.player2;
+                document.getElementById('player2Name').textContent = opponentName;
+                document.getElementById('player2Status').innerHTML = `
+                    <span class="online-indicator"></span>
+                    <span class="text-sm">متصل</span>
+                `;
+                document.getElementById('playerCount').textContent = '2';
+                
+                const startBtn = document.getElementById('startGameBtn');
+                startBtn.disabled = false;
+                startBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                document.getElementById('waitingMessage').innerHTML = '<p class="text-green-400">جميع اللاعبين جاهزون!</p>';
+                return;
+            }
+            
+            // Check again after 2 seconds
+            setTimeout(checkForPlayer2, 2000);
+        }
+
+        function showJoinRoom() {
+            showScreen('joinRoomScreen');
+        }
+
+        function joinRoom() {
+            const code = document.getElementById('roomCodeInput').value.trim().toUpperCase();
+            if (code.length < 4 || code.length > 8) {
+                alert('رقم الغرفة يجب أن يكون بين 4-8 أحرف/أرقام');
+                return;
+            }
+            
+            // Clean old rooms first
+            cleanOldRooms();
+            
+            // Check if room exists
+            const roomData = getRoomData(code);
+            console.log('Room data found:', roomData); // للتشخيص
+            
+            if (!roomData) {
+                // Show available rooms for debugging
+                let allRooms = JSON.parse(localStorage.getItem('all_rooms') || '{}');
+                console.log('Available rooms:', Object.keys(allRooms));
+                
+                alert(`الغرفة غير موجودة!\nتأكد من رقم الغرفة: ${code}\nأو أنشئ غرفة جديدة`);
+                return;
+            }
+            
+            if (roomData.player2) {
+                alert('الغرفة ممتلئة! جرب غرفة أخرى');
+                return;
+            }
+            
+            if (roomData.host === playerName) {
+                alert('لا يمكنك الانضمام لغرفتك الخاصة!');
+                return;
+            }
+            
+            roomId = code;
+            isHost = false;
+            opponentName = roomData.host;
+            
+            // Update room data
+            roomData.player2 = playerName;
+            roomData.player2Id = Date.now();
+            roomData.lastUpdate = Date.now();
+            saveRoomData(roomId, roomData);
+            
+            // Update game data
+            gameData = getGameData(roomId);
+            if (gameData) {
+                gameData.player2.name = playerName;
+                gameData.lastUpdate = Date.now();
+                saveGameData(roomId, gameData);
+            }
+            
+            document.getElementById('displayRoomId').textContent = roomId;
+            document.getElementById('inviteLink').value = `انسخ هذا الرقم وشاركه: ${roomId}`;
+            
+            alert(`تم الانضمام للغرفة بنجاح! 🎉\nستلعب ضد: ${opponentName}`);
+            showScreen('waitingRoom');
+            
+            // Show as second player
+            document.getElementById('player1Name').textContent = opponentName;
+            document.getElementById('player2Name').textContent = playerName;
+            document.getElementById('player2Status').innerHTML = `
+                <span class="online-indicator"></span>
+                <span class="text-sm">متصل</span>
+            `;
+            document.getElementById('playerCount').textContent = '2';
+            
+            // Enable start button immediately
+            const startBtn = document.getElementById('startGameBtn');
+            startBtn.disabled = false;
+            startBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            document.getElementById('waitingMessage').innerHTML = '<p class="text-green-400">جميع اللاعبين جاهزون!</p>';
+            
+            // Clear the input
+            document.getElementById('roomCodeInput').value = '';
+        }
+
+        function copyRoomId() {
+            navigator.clipboard.writeText(roomId).then(() => {
+                const btn = document.getElementById('copyBtn');
+                const originalText = btn.textContent;
+                btn.textContent = '✅ تم النسخ';
+                btn.classList.add('copy-success');
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                    btn.classList.remove('copy-success');
+                }, 2000);
+            });
+        }
+
+        function copyInviteLink() {
+            const link = document.getElementById('inviteLink').value;
+            navigator.clipboard.writeText(roomId).then(() => {
+                const btn = document.getElementById('copyLinkBtn');
+                const originalText = btn.textContent;
+                btn.textContent = '✅ تم النسخ';
+                btn.classList.add('copy-success');
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                    btn.classList.remove('copy-success');
+                }, 2000);
+            });
+        }
+
+        function showAvailableRooms() {
+            cleanOldRooms();
+            let allRooms = JSON.parse(localStorage.getItem('all_rooms') || '{}');
+            const roomsList = document.getElementById('roomsList');
+            const availableRoomsList = document.getElementById('availableRoomsList');
+            
+            // Clear previous list
+            roomsList.innerHTML = '';
+            
+            // Filter available rooms (not full and not created by current player)
+            const availableRooms = Object.keys(allRooms).filter(roomId => {
+                const room = allRooms[roomId];
+                return !room.player2 && room.host !== playerName;
+            });
+            
+            if (availableRooms.length === 0) {
+                roomsList.innerHTML = '<p class="text-gray-400 text-sm">لا توجد غرف متاحة حالياً</p>';
+            } else {
+                availableRooms.forEach(roomId => {
+                    const room = allRooms[roomId];
+                    const roomDiv = document.createElement('div');
+                    roomDiv.className = 'flex justify-between items-center bg-white/10 rounded-lg p-3';
+                    roomDiv.innerHTML = `
+                        <div class="text-left">
+                            <div class="font-bold">${roomId}</div>
+                            <div class="text-sm text-gray-300">المضيف: ${room.host}</div>
+                        </div>
+                        <button onclick="quickJoinRoom('${roomId}')" class="px-3 py-1 bg-green-600 hover:bg-green-700 rounded text-sm transition-colors">
+                            انضم
+                        </button>
+                    `;
+                    roomsList.appendChild(roomDiv);
+                });
+            }
+            
+            availableRoomsList.classList.remove('hidden');
+        }
+
+        function quickJoinRoom(roomCode) {
+            document.getElementById('roomCodeInput').value = roomCode;
+            joinRoom();
+        }
+
+        function startOnlineGame() {
+            showScreen('setupPhase');
+            document.getElementById('setupPlayerName').textContent = playerName;
+        }
+
+        function setSecretNumbers() {
+            const n1 = document.getElementById('secret1').value;
+            const n2 = document.getElementById('secret2').value;
+            const n3 = document.getElementById('secret3').value;
+            
+            if (n1 === '' || n2 === '' || n3 === '') {
+                alert('يرجى إدخال جميع الأرقام');
+                return;
+            }
+            
+            mySecretNumbers = [parseInt(n1), parseInt(n2), parseInt(n3)];
+            
+            // Update game data
+            gameData = getGameData(roomId);
+            if (isHost) {
+                gameData.player1.secretNumbers = mySecretNumbers;
+                gameData.player1.ready = true;
+            } else {
+                gameData.player2.secretNumbers = mySecretNumbers;
+                gameData.player2.ready = true;
+            }
+            saveGameData(roomId, gameData);
+            
+            // Clear inputs for security
+            document.getElementById('secret1').value = '';
+            document.getElementById('secret2').value = '';
+            document.getElementById('secret3').value = '';
+            
+            showScreen('waitingForOpponent');
+            document.getElementById('waitingPlayerName').textContent = opponentName;
+            
+            // Check if both players are ready
+            checkGameReady();
+        }
+
+        function checkGameReady() {
+            if (currentScreen !== 'waitingForOpponent') return;
+            
+            gameData = getGameData(roomId);
+            
+            // Update ready status display
+            document.getElementById('myReadyStatus').textContent = `${playerName}: جاهز`;
+            
+            if (gameData.player1.ready && gameData.player2.ready) {
+                // Both players ready, start game
+                document.getElementById('opponentReadyStatus').textContent = `${opponentName}: جاهز`;
+                document.getElementById('opponentReadyIndicator').className = 'w-4 h-4 bg-green-500 rounded-full';
+                
+                setTimeout(() => {
+                    startGamePhase();
+                }, 1500);
+                return;
+            }
+            
+            // Check again after 2 seconds
+            setTimeout(checkGameReady, 2000);
+        }
+
+        function startGamePhase() {
+            gameData = getGameData(roomId);
+            
+            // Get opponent's secret numbers
+            if (isHost) {
+                opponentSecretNumbers = gameData.player2.secretNumbers;
+            } else {
+                opponentSecretNumbers = gameData.player1.secretNumbers;
+            }
+            
+            showScreen('gamePhase');
+            
+            // Update player names in game
+            document.getElementById('gamePlayer1Name').textContent = isHost ? playerName : opponentName;
+            document.getElementById('gamePlayer2Name').textContent = isHost ? opponentName : playerName;
+            document.getElementById('opponentNameInGame').textContent = opponentName;
+            document.getElementById('waitingForPlayerName').textContent = opponentName;
+            document.getElementById('opponentGuessName').textContent = opponentName;
+            
+            // Host starts first
+            myTurn = isHost;
+            updateTurnStatus();
+            
+            // Start checking for opponent moves
+            checkOpponentMoves();
+        }
+
+        function checkOpponentMoves() {
+            if (currentScreen !== 'gamePhase') return;
+            
+            gameData = getGameData(roomId);
+            
+            // Check if it's opponent's turn and they made a move
+            if (!myTurn) {
+                const opponentGuesses = isHost ? gameData.player2.guesses : gameData.player1.guesses;
+                const myGuesses = isHost ? gameData.player1.guesses : gameData.player2.guesses;
+                
+                if (opponentGuesses.length > myGuesses.length) {
+                    // Opponent made a new guess
+                    const lastGuess = opponentGuesses[opponentGuesses.length - 1];
+                    displayOpponentGuess(lastGuess.guess, lastGuess.result);
+                    
+                    // Check if opponent won
+                    if (lastGuess.result.every(r => r === 'correct')) {
+                        showGameOver(false, 'خسرت! 😢', `${opponentName} خمن أرقامك!`);
+                        return;
+                    }
+                    
+                    // Switch to my turn
+                    myTurn = true;
+                    updateTurnStatus();
+                }
+            }
+            
+            // Check again after 2 seconds
+            setTimeout(checkOpponentMoves, 2000);
+        }
+
+        function updateTurnStatus() {
+            const turnStatus = document.getElementById('turnStatus');
+            const guessInput = document.getElementById('guessInput');
+            const waitingTurn = document.getElementById('waitingTurn');
+            
+            if (myTurn) {
+                turnStatus.textContent = 'دورك';
+                turnStatus.className = 'px-4 py-2 bg-blue-600 rounded-lg font-bold';
+                guessInput.classList.remove('hidden');
+                waitingTurn.classList.add('hidden');
+            } else {
+                turnStatus.textContent = `دور ${opponentName}`;
+                turnStatus.className = 'px-4 py-2 bg-red-600 rounded-lg font-bold';
+                guessInput.classList.add('hidden');
+                waitingTurn.classList.remove('hidden');
+            }
+        }
+
+        function makeOnlineGuess() {
+            const g1 = document.getElementById('guess1').value;
+            const g2 = document.getElementById('guess2').value;
+            const g3 = document.getElementById('guess3').value;
+            
+            if (g1 === '' || g2 === '' || g3 === '') {
+                alert('يرجى إدخال جميع الأرقام');
+                return;
+            }
+            
+            const guess = [parseInt(g1), parseInt(g2), parseInt(g3)];
+            const result = checkGuess(guess, opponentSecretNumbers);
+            
+            // Save guess to game data
+            gameData = getGameData(roomId);
+            const guessData = { guess: guess, result: result, timestamp: Date.now() };
+            
+            if (isHost) {
+                gameData.player1.guesses.push(guessData);
+            } else {
+                gameData.player2.guesses.push(guessData);
+            }
+            saveGameData(roomId, gameData);
+            
+            displayMyGuess(guess, result);
+            
+            // Clear inputs
+            document.getElementById('guess1').value = '';
+            document.getElementById('guess2').value = '';
+            document.getElementById('guess3').value = '';
+            
+            // Check for win
+            if (result.every(r => r === 'correct')) {
+                showGameOver(true, 'فزت! 🎉', `تم تخمين أرقام ${opponentName} بنجاح!`);
+                return;
+            }
+            
+            // Switch turns
+            myTurn = false;
+            updateTurnStatus();
+        }
+
+        function checkGuess(guess, target) {
+            const result = [];
+            const targetCopy = [...target];
+            const guessCopy = [...guess];
+            
+            // First pass: check for exact matches
+            for (let i = 0; i < 3; i++) {
+                if (guess[i] === target[i]) {
+                    result[i] = 'correct';
+                    targetCopy[i] = null;
+                    guessCopy[i] = null;
+                }
+            }
+            
+            // Second pass: check for partial matches
+            for (let i = 0; i < 3; i++) {
+                if (guessCopy[i] !== null) {
+                    const targetIndex = targetCopy.indexOf(guessCopy[i]);
+                    if (targetIndex !== -1) {
+                        result[i] = 'partial';
+                        targetCopy[targetIndex] = null;
+                    } else {
+                        result[i] = 'wrong';
+                    }
+                }
+            }
+            
+            return result;
+        }
+
+        function displayMyGuess(guess, result) {
+            const guessesDiv = document.getElementById('myGuesses');
+            
+            const guessDiv = document.createElement('div');
+            guessDiv.className = 'flex justify-center gap-2 mb-2';
+            
+            for (let i = 0; i < 3; i++) {
+                const box = document.createElement('div');
+                box.className = 'number-box';
+                box.textContent = guess[i];
+                
+                if (result[i] === 'correct') {
+                    box.classList.add('correct');
+                } else if (result[i] === 'partial') {
+                    box.classList.add('partial');
+                } else {
+                    box.classList.add('wrong');
+                }
+                
+                guessDiv.appendChild(box);
+            }
+            
+            guessesDiv.appendChild(guessDiv);
+            guessDiv.classList.add('pulse');
+            setTimeout(() => guessDiv.classList.remove('pulse'), 500);
+        }
+
+        function displayOpponentGuess(guess, result) {
+            const opponentDiv = document.getElementById('opponentLastGuess');
+            
+            const guessDiv = document.createElement('div');
+            guessDiv.className = 'flex justify-center gap-2';
+            
+            for (let i = 0; i < 3; i++) {
+                const box = document.createElement('div');
+                box.className = 'number-box';
+                box.textContent = guess[i];
+                
+                if (result[i] === 'correct') {
+                    box.classList.add('correct');
+                } else if (result[i] === 'partial') {
+                    box.classList.add('partial');
+                } else {
+                    box.classList.add('wrong');
+                }
+                
+                guessDiv.appendChild(box);
+            }
+            
+            opponentDiv.innerHTML = '';
+            opponentDiv.appendChild(guessDiv);
+            guessDiv.classList.add('pulse');
+            setTimeout(() => guessDiv.classList.remove('pulse'), 500);
+        }
+
+        function showGameOver(won, title, message) {
+            document.getElementById('gameOverEmoji').textContent = won ? '🎉' : '😢';
+            document.getElementById('gameOverTitle').textContent = title;
+            document.getElementById('gameOverMessage').textContent = message;
+            document.getElementById('gameOverModal').classList.remove('hidden');
+            document.getElementById('gameOverModal').classList.add('flex');
+        }
+
+        function playAgain() {
+            document.getElementById('gameOverModal').classList.add('hidden');
+            document.getElementById('gameOverModal').classList.remove('flex');
+            
+            // Reset game
+            mySecretNumbers = [];
+            opponentSecretNumbers = [];
+            document.getElementById('myGuesses').innerHTML = '';
+            document.getElementById('opponentLastGuess').innerHTML = '<div class="text-center text-gray-400">لم يقم بأي تخمين بعد</div>';
+            
+            // Reset game data
+            gameData.player1.ready = false;
+            gameData.player1.secretNumbers = [];
+            gameData.player1.guesses = [];
+            gameData.player2.ready = false;
+            gameData.player2.secretNumbers = [];
+            gameData.player2.guesses = [];
+            saveGameData(roomId, gameData);
+            
+            showScreen('setupPhase');
+        }
+
+        function backToHome() {
+            document.getElementById('gameOverModal').classList.add('hidden');
+            document.getElementById('gameOverModal').classList.remove('flex');
+            showScreen('homeScreen');
+            
+            // Reset all data
+            roomId = '';
+            isHost = false;
+            mySecretNumbers = [];
+            opponentSecretNumbers = [];
+            myTurn = true;
+            gameStarted = false;
+            opponentName = '';
+            gameData = {};
+        }
+
+        function showScreen(screenName) {
+            // Hide all screens
+            const screens = ['nameScreen', 'homeScreen', 'joinRoomScreen', 'waitingRoom', 'setupPhase', 'waitingForOpponent', 'gamePhase'];
+            screens.forEach(screen => {
+                document.getElementById(screen).classList.add('hidden');
+            });
+            
+            // Show target screen
+            document.getElementById(screenName).classList.remove('hidden');
+            currentScreen = screenName;
+        }
+
+        // Add enter key support
+        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                if (currentScreen === 'nameScreen') {
+                    setPlayerName();
+                } else if (currentScreen === 'joinRoomScreen') {
+                    joinRoom();
+                } else if (currentScreen === 'setupPhase') {
+                    setSecretNumbers();
+                } else if (currentScreen === 'gamePhase' && myTurn) {
+                    makeOnlineGuess();
+                }
+            }
+        });
+
+        // Initialize
+        cleanOldRooms(); // Clean old rooms on startup
+        showScreen('nameScreen');
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'96bb11dbc0c4ecf4',t:'MTc1NDYxNDc1Mi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
